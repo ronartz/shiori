@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.shiori.sentinel.SentinelIdentity.Category;
 import com.shiori.sentinel.SentinelIdentity.Status;
@@ -216,7 +217,10 @@ public final class SentinelService {
             boolean[][] result = new boolean[matrix.getHeight()][matrix.getWidth()];
             for (int y=0;y<result.length;y++) for(int x=0;x<result[y].length;x++) result[y][x]=matrix.get(x,y);
             return result;
-        } catch (Exception e) { throw new IllegalStateException("Enrollment QR unavailable"); }
+        } catch (WriterException | RuntimeException e) {
+            // Keep QR failures generic: encoder exceptions may contain authenticator data.
+            throw new IllegalStateException("Enrollment QR unavailable");
+        }
     }
     public Enrolled finishEnrollment(String challengeId, String context, String code, String source) {
         requireAvailable(); return store.mutate(() -> {
